@@ -6,9 +6,8 @@
 
 #include "portability.h"
 
-/* SSE2 is required (on ARM, neon128.h via portability.h provides the shim) */
-#if !(defined(__aarch64__) || defined(__arm__) || defined(__ARM_NEON) ||      \
-      defined(_M_ARM64))
+/* SSE2 is required on x86. On ARM64 the kernels are native NEON. */
+#if !(defined(__aarch64__) || defined(_M_ARM64))
 #include <emmintrin.h>
 #endif
 

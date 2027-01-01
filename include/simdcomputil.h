@@ -7,9 +7,8 @@
 
 #include "portability.h"
 
-/* SSE2 is required (on ARM, neon128.h via portability.h provides the shim) */
-#if !(defined(__aarch64__) || defined(__arm__) || defined(__ARM_NEON) ||      \
-      defined(_M_ARM64))
+/* SSE2 is required on x86. On ARM64 the kernels are native NEON. */
+#if !(defined(__aarch64__) || defined(_M_ARM64))
 #include <emmintrin.h>
 #endif
 
@@ -30,7 +29,7 @@ uint32_t simdmin(const uint32_t *in);
 /* computes (quickly) the minimal value of the specified number of values */
 uint32_t simdmin_length(const uint32_t *in, uint32_t length);
 
-#ifdef __SSE4_1__
+#if defined(__SSE4_1__) || defined(__aarch64__) || defined(_M_ARM64)
 /* computes (quickly) the minimal and maximal value of the specified number of
  * values */
 void simdmaxmin_length(const uint32_t *in, uint32_t length, uint32_t *getmin,

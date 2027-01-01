@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.14)
 
 project(simdcomp
   VERSION 0.0.3
-  DESCRIPTION "SIMD integer compression (bit packing) for x86 SSE/AVX and ARM NEON"
+  DESCRIPTION "SIMD integer compression (bit packing) for x86 SSE/AVX and native ARM64 NEON"
   LANGUAGES C)
 
 # ---------------------------------------------------------------------------
@@ -24,8 +24,9 @@ endif()
 # ---------------------------------------------------------------------------
 # The simdcomp library
 #
-# The core kernels are 128-bit: x86 SSE on Intel/AMD, our own ARM NEON shim
-# (include/neon128.h) on AArch64/ARM. The avx*bitpacking.c files are wholly
+# The core kernels are 128-bit: x86 SSE on Intel/AMD, native NEON on
+# ARM64 (src/*.c include src/neon/*.c there, so the choice is made per target
+# architecture and universal/cross builds work). The avx*bitpacking.c files are wholly
 # guarded behind __AVX2__/__AVX512F__ and contribute nothing unless those are
 # enabled (e.g. via -march=native on a capable x86 host).
 # ---------------------------------------------------------------------------

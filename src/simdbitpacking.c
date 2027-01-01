@@ -1,3 +1,7 @@
+#if defined(__aarch64__) || defined(_M_ARM64)
+/* ARM64: use the native NEON kernels generated from this file. */
+#include "neon/simdbitpacking.c"
+#else /* x86 */
 /**
  * This code is released under a BSD License.
  */
@@ -14397,3 +14401,5 @@ const __m128i *simdunpack_length(const __m128i *in, size_t length,
   }
   return simdunpack_shortlength(in, length % SIMDBlockSize, out, bit);
 }
+
+#endif /* ARM64 or x86 */

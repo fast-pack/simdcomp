@@ -156,7 +156,7 @@ uint32_t b1 = <span class="fn">simdmaxbitsd1</span>(<span class="num">0</span>, 
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
             </div>
             <h3>x86 <em>and</em> ARM</h3>
-            <p>SSE4.1 with optional AVX2 / AVX-512 paths on Intel and AMD, plus 64-bit ARM NEON (Apple Silicon) through a self-contained shim. Same API everywhere.</p>
+            <p>SSE4.1 with optional AVX2 / AVX-512 paths on Intel and AMD, plus native 64-bit ARM NEON (Apple Silicon). Same API everywhere.</p>
           </div>
           <div class="card">
             <div class="card-icon" aria-hidden="true">
@@ -268,7 +268,7 @@ uint32_t b1 = <span class="fn">simdmaxbitsd1</span>(<span class="num">0</span>, 
           <div class="feature">
             <div class="feature-tag">NEON</div>
             <h3>64-bit ARM</h3>
-            <p>The 128-bit SSE kernels map onto ARM NEON via a small built-in shim (<code>include/neon128.h</code>) &mdash; no third-party translation layer.</p>
+            <p>AArch64 builds compile native NEON pack/unpack kernels. Compressed blocks use the same SIMD-BP128 layout as x86.</p>
           </div>
           <div class="feature">
             <div class="feature-tag">any length</div>

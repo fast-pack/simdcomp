@@ -1,3 +1,7 @@
+#if defined(__aarch64__) || defined(_M_ARM64)
+/* ARM64: use the native NEON kernels generated from this file. */
+#include "neon/simdcomputil.c"
+#else /* x86 */
 /**
  * This code is released under a BSD License.
  */
@@ -247,3 +251,5 @@ uint32_t simdmaxbitsd1_length(uint32_t initvalue, const uint32_t *in,
   /* return the number of bits */
   return bits(acc);
 }
+
+#endif /* ARM64 or x86 */
