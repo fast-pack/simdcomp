@@ -363,7 +363,18 @@ HEADER = """\
 """
 
 
+# Each src/*.c selects its NEON counterpart on ARM64; translate only the x86 part.
+DISPATCH_RE = re.compile(
+    r"\A#if defined\(__aarch64__\).*?\n#else /\* x86 \*/\n(.*)"
+    r"\n#endif /\* ARM64 or x86 \*/\n\Z", re.S)
+
+
 def rewrite_source(text, src_name):
+    m = DISPATCH_RE.match(text)
+    if not m:
+        raise SystemExit("%s: missing ARM64 dispatch block" % src_name)
+    text = m.group(1)
+
     # Drop x86-only intrinsic includes; NEON comes from portability.h.
     text = re.sub(r"#ifdef __SSE4_1__\n#include <smmintrin.h>\n#endif\n", "", text)
     text = re.sub(r"#include <smmintrin.h>\n", "", text)

@@ -1,3 +1,7 @@
+#if defined(__aarch64__) || defined(_M_ARM64)
+/* ARM64: use the native NEON kernels generated from this file. */
+#include "neon/simdintegratedbitpacking.c"
+#else /* x86 */
 /**
  * This code is released under a BSD License.
  */
@@ -25355,3 +25359,5 @@ void simdfastsetd1(uint32_t initvalue, __m128i *in, uint32_t bit,
 }
 
 #endif
+
+#endif /* ARM64 or x86 */

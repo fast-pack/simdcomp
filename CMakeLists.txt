@@ -24,41 +24,21 @@ endif()
 # ---------------------------------------------------------------------------
 # The simdcomp library
 #
-# The core kernels are 128-bit: x86 SSE on Intel/AMD, native AArch64 NEON on
-# ARM64 (src/neon/*.c). The avx*bitpacking.c files are wholly guarded behind
-# __AVX2__/__AVX512F__ and contribute nothing unless those are enabled
-# (e.g. via -march=native on a capable x86 host).
+# The core kernels are 128-bit: x86 SSE on Intel/AMD, native NEON on
+# ARM64 (src/*.c include src/neon/*.c there, so the choice is made per target
+# architecture and universal/cross builds work). The avx*bitpacking.c files are wholly
+# guarded behind __AVX2__/__AVX512F__ and contribute nothing unless those are
+# enabled (e.g. via -march=native on a capable x86 host).
 # ---------------------------------------------------------------------------
-string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" SIMDCOMP_SYSTEM_PROCESSOR)
-set(SIMDCOMP_ARM64 FALSE)
-if(SIMDCOMP_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
-  set(SIMDCOMP_ARM64 TRUE)
-endif()
-if(MSVC AND CMAKE_GENERATOR_PLATFORM STREQUAL "ARM64")
-  set(SIMDCOMP_ARM64 TRUE)
-endif()
-
-if(SIMDCOMP_ARM64)
-  set(SIMDCOMP_SOURCES
-    src/neon/simdbitpacking.c
-    src/neon/simdintegratedbitpacking.c
-    src/neon/simdcomputil.c
-    src/neon/simdpackedsearch.c
-    src/neon/simdpackedselect.c
-    src/neon/simdfor.c
-    src/avxbitpacking.c
-    src/avx512bitpacking.c)
-else()
-  set(SIMDCOMP_SOURCES
-    src/simdbitpacking.c
-    src/simdintegratedbitpacking.c
-    src/simdcomputil.c
-    src/simdpackedsearch.c
-    src/simdpackedselect.c
-    src/simdfor.c
-    src/avxbitpacking.c
-    src/avx512bitpacking.c)
-endif()
+set(SIMDCOMP_SOURCES
+  src/simdbitpacking.c
+  src/simdintegratedbitpacking.c
+  src/simdcomputil.c
+  src/simdpackedsearch.c
+  src/simdpackedselect.c
+  src/simdfor.c
+  src/avxbitpacking.c
+  src/avx512bitpacking.c)
 
 add_library(simdcomp ${SIMDCOMP_SOURCES})
 add_library(simdcomp::simdcomp ALIAS simdcomp)
