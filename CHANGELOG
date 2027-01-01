@@ -1,5 +1,8 @@
-Upcoming
+Version 0.3.0 (1 January 2027)
   - added 64-bit integer support (functions ending with _64, see simdcomp64.h)
+  - fixed the default build, broken in version 0.2.0
+  - -march=native is applied again by default: AVX2 and AVX-512 are enabled when
+    the processor supports them
 Version 0.2.0 (1 January 2027)
   - added 64-bit ARM support with native NEON kernels (same compressed format
     as x86)
