@@ -38,4 +38,38 @@ EXPORTS
 	simdsearchwithlengthFOR
 	simdscand1
 	simdfastsetd1fromprevious
-
+	bits_64
+	maxbits_64
+	maxbits_length_64
+	simdmin_64
+	simdmin_length_64
+	simdmaxmin_64
+	simdmaxmin_length_64
+	simdmaxbitsd1_64
+	simdmaxbitsd1_length_64
+	simdpack_64
+	simdpackwithoutmask_64
+	simdunpack_64
+	simdpack_compressedbytes_64
+	simdpack_length_64
+	simdunpack_length_64
+	simdpack_shortlength_64
+	simdunpack_shortlength_64
+	simdfastset_64
+	simdpackFOR_64
+	simdunpackFOR_64
+	simdpackFOR_compressedbytes_64
+	simdpackFOR_length_64
+	simdunpackFOR_length_64
+	simdselectFOR_64
+	simdfastsetFOR_64
+	simdsearchwithlengthFOR_64
+	simdpackd1_64
+	simdpackwithoutmaskd1_64
+	simdunpackd1_64
+	simdsearchd1_64
+	simdsearchwithlengthd1_64
+	simdselectd1_64
+	simdfastsetd1fromprevious_64
+	simdfastsetd1_64
+	simdscand1_64

@@ -169,6 +169,67 @@ static void demo512(bool have_counters) {
 }
 #endif /* __AVX512F__ */
 
+/* 64-bit integers: pack(data, buffer, bit) and unpack(buffer, backdata, bit) */
+template <typename Vector, typename Pack, typename Unpack>
+static void demo_64(const char *name, uint32_t length, bool differential,
+                    bool have_counters, Pack packer, Unpack unpacker) {
+  print_header(name, length);
+  for (uint32_t bit = 1; bit <= 64; ++bit) {
+    const uint64_t mask = ~UINT64_C(0) >> (64 - bit);
+    uint64_t *data = (uint64_t *)malloc(length * sizeof(uint64_t));
+    Vector *buffer = (Vector *)malloc(length * sizeof(uint64_t));
+    uint64_t *backdata = (uint64_t *)malloc(length * sizeof(uint64_t));
+    for (uint32_t z = 0; z < length; ++z) {
+      /* rand() may provide as few as 15 bits */
+      uint64_t r = 0;
+      for (int k = 0; k < 5; ++k) {
+        r = (r << 15) ^ (uint64_t)rand();
+      }
+      data[z] = (r & mask) + (differential && z > 0 ? data[z - 1] : 0);
+    }
+
+    /* there are many bit widths: spend 20 ms on each measure */
+    event_aggregate pack =
+        bench([&] { packer(data, buffer, bit); }, 10, 20000000);
+    event_aggregate unpack =
+        bench([&] { unpacker(buffer, backdata, bit); }, 10, 20000000);
+
+    for (uint32_t z = 0; z < length; ++z) {
+      if (backdata[z] != data[z]) {
+        printf("bug\n");
+        exit(EXIT_FAILURE);
+      }
+    }
+    print_row(bit, length, pack, unpack, have_counters);
+    free(data);
+    free(buffer);
+    free(backdata);
+  }
+  printf("\n\n");
+}
+
+static void demos_64(bool have_counters) {
+  demo_64<__m128i>("demo128_64 (64-bit integers, SSE2 / NEON)", 128, false,
+                   have_counters, simdpackwithoutmask_64, simdunpack_64);
+  demo_64<__m128i>(
+      "demo128_d1_64 (64-bit integers, differential, SSE2 / NEON)", 128, true,
+      have_counters,
+      [](const uint64_t *in, __m128i *out, uint32_t bit) {
+        simdpackwithoutmaskd1_64(0, in, out, bit);
+      },
+      [](const __m128i *in, uint64_t *out, uint32_t bit) {
+        simdunpackd1_64(0, in, out, bit);
+      });
+#ifdef __AVX2__
+  demo_64<__m256i>("demo256_64 (64-bit integers, AVX2)", 256, false,
+                   have_counters, avxpackwithoutmask_64, avxunpack_64);
+#endif
+#ifdef __AVX512F__
+  demo_64<__m512i>("demo512_64 (64-bit integers, AVX-512)", 512, false,
+                   have_counters, avx512packwithoutmask_64, avx512unpack_64);
+#endif
+}
+
 int main() {
   bool have_counters = counters::has_performance_counters();
   if (!have_counters) {
@@ -183,5 +244,6 @@ int main() {
 #ifdef __AVX512F__
   demo512(have_counters);
 #endif
+  demos_64(have_counters);
   return EXIT_SUCCESS;
 }
