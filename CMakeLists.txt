@@ -57,8 +57,9 @@ set_target_properties(simdcomp PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
 # -march=native (when requested and supported by the compiler).
+# Do not set SIMDCOMP_HAS_MARCH_NATIVE beforehand: the check is skipped when the
+# variable is already defined.
 include(CheckCCompilerFlag)
-set(SIMDCOMP_HAS_MARCH_NATIVE FALSE)
 if(SIMDCOMP_NATIVE)
   check_c_compiler_flag("-march=native" SIMDCOMP_HAS_MARCH_NATIVE)
   if(SIMDCOMP_HAS_MARCH_NATIVE)
