@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.14)
 
 project(simdcomp
   VERSION 0.0.3
-  DESCRIPTION "SIMD integer compression (bit packing) for x86 SSE/AVX and ARM NEON"
+  DESCRIPTION "SIMD integer compression (bit packing) for x86 SSE/AVX and native ARM64 NEON"
   LANGUAGES C)
 
 # ---------------------------------------------------------------------------
@@ -24,20 +24,41 @@ endif()
 # ---------------------------------------------------------------------------
 # The simdcomp library
 #
-# The core kernels are 128-bit: x86 SSE on Intel/AMD, our own ARM NEON shim
-# (include/neon128.h) on AArch64/ARM. The avx*bitpacking.c files are wholly
-# guarded behind __AVX2__/__AVX512F__ and contribute nothing unless those are
-# enabled (e.g. via -march=native on a capable x86 host).
+# The core kernels are 128-bit: x86 SSE on Intel/AMD, native AArch64 NEON on
+# ARM64 (src/neon/*.c). The avx*bitpacking.c files are wholly guarded behind
+# __AVX2__/__AVX512F__ and contribute nothing unless those are enabled
+# (e.g. via -march=native on a capable x86 host).
 # ---------------------------------------------------------------------------
-set(SIMDCOMP_SOURCES
-  src/simdbitpacking.c
-  src/simdintegratedbitpacking.c
-  src/simdcomputil.c
-  src/simdpackedsearch.c
-  src/simdpackedselect.c
-  src/simdfor.c
-  src/avxbitpacking.c
-  src/avx512bitpacking.c)
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" SIMDCOMP_SYSTEM_PROCESSOR)
+set(SIMDCOMP_ARM64 FALSE)
+if(SIMDCOMP_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+  set(SIMDCOMP_ARM64 TRUE)
+endif()
+if(MSVC AND CMAKE_GENERATOR_PLATFORM STREQUAL "ARM64")
+  set(SIMDCOMP_ARM64 TRUE)
+endif()
+
+if(SIMDCOMP_ARM64)
+  set(SIMDCOMP_SOURCES
+    src/neon/simdbitpacking.c
+    src/neon/simdintegratedbitpacking.c
+    src/neon/simdcomputil.c
+    src/neon/simdpackedsearch.c
+    src/neon/simdpackedselect.c
+    src/neon/simdfor.c
+    src/avxbitpacking.c
+    src/avx512bitpacking.c)
+else()
+  set(SIMDCOMP_SOURCES
+    src/simdbitpacking.c
+    src/simdintegratedbitpacking.c
+    src/simdcomputil.c
+    src/simdpackedsearch.c
+    src/simdpackedselect.c
+    src/simdfor.c
+    src/avxbitpacking.c
+    src/avx512bitpacking.c)
+endif()
 
 add_library(simdcomp ${SIMDCOMP_SOURCES})
 add_library(simdcomp::simdcomp ALIAS simdcomp)

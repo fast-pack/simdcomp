@@ -9,4 +9,5 @@ src/.dirstamp
 src/.libs
 # CMake build directories
 /build/
+/build-*/
 cmake-build-*/

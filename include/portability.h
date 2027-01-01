@@ -74,10 +74,9 @@ typedef signed char int8_t;
     }                                                                          \
   } while (0)
 #else
-#if defined(__aarch64__) || defined(__arm__) || defined(__ARM_NEON) ||        \
-    defined(_M_ARM64)
-/* ARM NEON: use our own SSE-on-NEON shim instead of the x86 intrinsics. */
-#include "neon128.h"
+#if defined(__aarch64__) || defined(_M_ARM64)
+/* ARM64: native NEON kernels. __m128i is the 16-byte compressed-block type. */
+#include "neon_ops.h"
 #else
 #include <x86intrin.h>
 #endif
