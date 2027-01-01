@@ -6,6 +6,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+/* search and select require SSE4.1 on x86 */
+#if defined(__SSE4_1__) || defined(__aarch64__) || defined(_M_ARM64)
+#define HAS_SEARCH
+
+/* same as _mm_set1_epi32, which we do not have on ARM */
+static __m128i splat(uint32_t value) {
+  uint32_t values[4];
+  __m128i answer;
+  values[0] = values[1] = values[2] = values[3] = value;
+  memcpy(&answer, values, sizeof(answer));
+  return answer;
+}
+#endif
+
 int issue21() {
   uint32_t bw, sz;
   printf("issue21");
@@ -227,7 +241,7 @@ int testset() {
   return 0;
 }
 
-#ifdef __SSE4_1__
+#ifdef HAS_SEARCH
 
 int testsetd1() {
   int bit;
@@ -318,6 +332,68 @@ int testsetFOR() {
   free(backdata);
   free(buffer);
   free(datazeroes);
+  return 0;
+}
+
+/* sets all values, one by one, including with a bit width of 32 and a non-zero
+ * initial value */
+int testsetall() {
+  enum { N = 128 };
+  uint32_t data[N], backdata[N];
+  __m128i buffer[32];
+  const uint32_t initial = 12345;
+  uint32_t bit, previous;
+  int i, k;
+  printf("[%s]\n", __func__);
+  for (bit = 1; bit <= 32; ++bit) {
+    const uint32_t mask = 0xFFFFFFFF >> (32 - bit);
+    for (i = 0; i < N; ++i)
+      data[i] = (1000003U * i) & mask;
+    memset(buffer, 0xFF, sizeof(buffer));
+    for (i = 0; i < N; ++i)
+      simdfastset(buffer, bit, data[i], i);
+    simdunpack(buffer, backdata, bit);
+    for (i = 0; i < N; ++i)
+      if (data[i] != backdata[i])
+        return -1;
+
+    for (i = 0; i < N; ++i)
+      data[i] += initial;
+    memset(buffer, 0xFF, sizeof(buffer));
+    for (i = 0; i < N; ++i) {
+      simdfastsetFOR(initial, buffer, bit, data[i], i);
+      if (simdselectFOR(initial, buffer, bit, i) != data[i])
+        return -1;
+    }
+    simdunpackFOR(initial, buffer, backdata, bit);
+    for (i = 0; i < N; ++i)
+      if (data[i] != backdata[i])
+        return -1;
+
+    for (k = 0; k < 2; ++k) {
+      previous = initial;
+      memset(buffer, 0xFF, sizeof(buffer));
+      for (i = 0; i < N; ++i) {
+        data[i] = previous + ((1000003U * i) & mask & 0xFFFFFF);
+        if (k == 0) {
+          simdfastsetd1fromprevious(buffer, bit, previous, data[i], i);
+        } else {
+#ifdef HAS_SEARCH
+          simdfastsetd1(initial, buffer, bit, data[i], i);
+          if (simdselectd1(initial, buffer, bit, i) != data[i])
+            return -1;
+#else
+          simdfastsetd1fromprevious(buffer, bit, previous, data[i], i);
+#endif
+        }
+        previous = data[i];
+      }
+      simdunpackd1(initial, buffer, backdata, bit);
+      for (i = 0; i < N; ++i)
+        if (data[i] != backdata[i])
+          return -1;
+    }
+  }
   return 0;
 }
 
@@ -535,7 +611,7 @@ int testavx512_2() {
     int k;
     printf(" gap = %u \n", gap);
     for (k = 0; k < N; ++k) {
-      datain[k] = k * gap;
+      datain[k] = (uint32_t)k * gap;
     }
     for (k = 0; k * AVX512BlockSize < N; ++k) {
       /*
@@ -641,7 +717,7 @@ int test() {
   return 0;
 }
 
-#ifdef __SSE4_1__
+#ifdef HAS_SEARCH
 int testFOR() {
   int N = 5000 * SIMDBlockSize, gap;
   __m128i *buffer = malloc(SIMDBlockSize * sizeof(uint32_t));
@@ -732,13 +808,13 @@ int uint32_cmp(const void *a, const void *b) {
   return 0;
 }
 
-#ifdef __SSE4_1__
+#ifdef HAS_SEARCH
 int test_simdpackedsearch() {
   uint32_t buffer[128];
   uint32_t result = 0;
   int b, i;
   uint32_t init = 0;
-  __m128i initial = _mm_set1_epi32(init);
+  __m128i initial = splat(init);
   printf("[%s]\n", __func__);
   /* initialize the buffer */
   for (i = 0; i < 128; i++)
@@ -750,21 +826,21 @@ int test_simdpackedsearch() {
     uint32_t out[128];
     /* delta-encode to 'i' bits */
     simdpackwithoutmaskd1(init, buffer, (__m128i *)out, b);
-    initial = _mm_setzero_si128();
+    initial = splat(0);
     printf("simdsearchd1: %d bits\n", b);
 
     /* now perform the searches */
-    initial = _mm_set1_epi32(init);
+    initial = splat(init);
     assert(simdsearchd1(&initial, (__m128i *)out, b, 0, &result) == 0);
     assert(result > 0);
 
     for (i = 1; i <= 128; i++) {
-      initial = _mm_set1_epi32(init);
+      initial = splat(init);
       assert(simdsearchd1(&initial, (__m128i *)out, b, (uint32_t)i, &result) ==
              i - 1);
       assert(result == (unsigned)i);
     }
-    initial = _mm_set1_epi32(init);
+    initial = splat(init);
     assert(simdsearchd1(&initial, (__m128i *)out, b, 200, &result) == 128);
     assert(result > 200);
   }
@@ -819,7 +895,7 @@ int test_simdpackedsearch_advanced() {
   uint32_t result = 0;
   uint32_t b, i;
   uint32_t init = 0;
-  __m128i initial = _mm_set1_epi32(init);
+  __m128i initial = splat(init);
 
   printf("[%s]\n", __func__);
   /* this test creates delta encoded buffers with different bits, then
@@ -860,7 +936,7 @@ int test_simdpackedsearch_advanced() {
 
     for (i = 0; i < 128; i++) {
       int pos;
-      initial = _mm_set1_epi32(init);
+      initial = splat(init);
       pos = simdsearchd1(&initial, (__m128i *)out, b, buffer[i], &result);
       assert(pos == simdsearchwithlengthd1(init, (__m128i *)out, b, 128,
                                            buffer[i], &result));
@@ -873,7 +949,7 @@ int test_simdpackedsearch_advanced() {
       int pos;
       if (buffer[i] == 0)
         continue;
-      initial = _mm_set1_epi32(init);
+      initial = splat(init);
       pos = simdsearchd1(&initial, (__m128i *)out, b, buffer[i] - 1, &result);
       assert(pos == simdsearchwithlengthd1(init, (__m128i *)out, b, 128,
                                            buffer[i] - 1, &result));
@@ -886,7 +962,7 @@ int test_simdpackedsearch_advanced() {
       int pos;
       if (buffer[i] + 1 == 0)
         continue;
-      initial = _mm_set1_epi32(init);
+      initial = splat(init);
       pos = simdsearchd1(&initial, (__m128i *)out, b, buffer[i] + 1, &result);
       assert(pos == simdsearchwithlengthd1(init, (__m128i *)out, b, 128,
                                            buffer[i] + 1, &result));
@@ -1013,13 +1089,18 @@ int main() {
     return r;
   }
 
-#ifdef __SSE4_1__
+#ifdef HAS_SEARCH
   r = testsetd1();
   if (r) {
     printf("test failure 2\n");
     return r;
   }
 #endif
+  r = testsetall();
+  if (r) {
+    printf("test failure testsetall\n");
+    return r;
+  }
   r = testset();
   if (r) {
     printf("test failure 3\n");
@@ -1041,7 +1122,7 @@ int main() {
     printf("test failure 6\n");
     return r;
   }
-#ifdef __SSE4_1__
+#ifdef HAS_SEARCH
   r = test_simdpackedsearchFOR();
   if (r) {
     printf("test failure 7\n");
@@ -1078,7 +1159,7 @@ int main() {
     printf("test failure 10\n");
     return r;
   }
-#ifdef __SSE4_1__
+#ifdef HAS_SEARCH
   r = test_simdpackedsearch();
   if (r) {
     printf("test failure 11\n");

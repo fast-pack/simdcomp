@@ -1,3 +1,10 @@
+Upcoming
+  - simdfastsetd1 is available on ARM
+  - fixed simdfastsetFOR, simdfastsetd1 and simdfastsetd1fromprevious with a bit
+    width of 32: they stored a difference instead of the value
+  - fixed undefined behavior in simdfastset with a bit width of 32
+  - Visual Studio: the search and select functions are available again
+  - added continuous integration with GitHub Actions
 Version 0.3.0 (1 January 2027)
   - added 64-bit integer support (functions ending with _64, see simdcomp64.h)
   - fixed the default build, broken in version 0.2.0

@@ -15200,7 +15200,8 @@ const __m128i *simdunpackFOR_length(uint32_t initvalue, const __m128i *in,
 
 void simdfastsetFOR(uint32_t initvalue, __m128i *in, uint32_t bit,
                     uint32_t value, size_t index) {
-  simdfastset(in, bit, value - initvalue, index);
+  /* with a bit width of 32, the values are stored as is */
+  simdfastset(in, bit, bit == 32 ? value : value - initvalue, index);
 }
 
 #endif /* ARM64 or x86 */

@@ -1,6 +1,7 @@
 Makefile.in
 lib*
 unit*
+!/tests/unit*.c
 *.o
 src/*.lo
 src/*.o

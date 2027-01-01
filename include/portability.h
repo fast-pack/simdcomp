@@ -64,6 +64,9 @@ typedef signed char int8_t;
 
 #if defined(_MSC_VER)
 #include <intrin.h>
+#if defined(_M_ARM64)
+#include "neon_ops.h"
+#endif
 /* 64-bit needs extending */
 #define SIMDCOMP_CTZ(result, mask)                                             \
   do {                                                                         \

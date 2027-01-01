@@ -53,7 +53,8 @@ static SIMDCOMP_NEON_INLINE __m128i neon_tbl_u8(__m128i a, __m128i mask) {
 
 /* Gather the high bit of each 32-bit lane into bits 0..3. */
 static SIMDCOMP_NEON_INLINE int neon_movemask_u32(__m128i a) {
-  const int32x4_t shift = {0, 1, 2, 3};
+  static const int32_t shifts[4] = {0, 1, 2, 3};
+  const int32x4_t shift = vld1q_s32(shifts);
   uint32x4_t top = vshrq_n_u32(a, 31);
   uint32x4_t weighted = vshlq_u32(top, shift);
   return (int)vaddvq_u32(weighted);
