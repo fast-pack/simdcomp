@@ -1,4 +1,4 @@
-Upcoming
+Version 0.4.0 (1 January 2027)
   - simdfastsetd1 is available on ARM
   - fixed simdfastsetFOR, simdfastsetd1 and simdfastsetd1fromprevious with a bit
     width of 32: they stored a difference instead of the value

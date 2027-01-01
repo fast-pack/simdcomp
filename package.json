@@ -1,6 +1,6 @@
 {
   "name": "simdcomp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "repo": "lemire/simdcomp",
   "description": "A simple C library for compressing lists of integers",
   "license": "BSD-3-Clause",
