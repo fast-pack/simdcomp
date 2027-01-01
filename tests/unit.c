@@ -611,7 +611,7 @@ int testavx512_2() {
     int k;
     printf(" gap = %u \n", gap);
     for (k = 0; k < N; ++k) {
-      datain[k] = k * gap;
+      datain[k] = (uint32_t)k * gap;
     }
     for (k = 0; k * AVX512BlockSize < N; ++k) {
       /*
