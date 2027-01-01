@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The documented commands with no option, benchmarks included, followed by an
+  # installation.
+  default:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -B build
+      - run: cmake --build build --config Release --parallel 4
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: cmake --install build --config Release --prefix ${{ github.workspace }}/installed
+      - run: cmake -S tests/installation -B build-installation -DCMAKE_PREFIX_PATH=${{ github.workspace }}/installed
+      - run: cmake --build build-installation --config Release
+      - run: ctest --test-dir build-installation -C Release --output-on-failure
+
+  variants:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: clang
+            os: ubuntu-latest
+            options: -DCMAKE_C_COMPILER=clang
+          - name: SSE2 only
+            os: ubuntu-latest
+            options: -DSIMDCOMP_NATIVE=OFF
+          - name: AVX2
+            os: ubuntu-latest
+            options: -DSIMDCOMP_NATIVE=OFF -DCMAKE_C_FLAGS=-mavx2
+          - name: AVX-512
+            os: ubuntu-latest
+            options: -DSIMDCOMP_NATIVE=OFF -DCMAKE_C_FLAGS=-mavx512f
+            requires: avx512f
+          - name: sanitizers x64
+            os: ubuntu-latest
+            options: -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all"
+          - name: sanitizers ARM64
+            os: ubuntu-24.04-arm
+            options: -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all"
+          - name: macOS universal
+            os: macos-latest
+            options: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          - name: Windows 32-bit
+            os: windows-latest
+            options: -A Win32
+          - name: Windows AVX2
+            os: windows-latest
+            options: -DCMAKE_C_FLAGS=/arch:AVX2
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS_NO_PATHCONV: 1
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -B build -DSIMDCOMP_BUILD_BENCHMARKS=OFF ${{ matrix.options }}
+      - run: cmake --build build --config Release --parallel 4
+      - name: test
+        run: |
+          required="${{ matrix.requires }}"
+          if [ -n "$required" ] && ! grep -qw "$required" /proc/cpuinfo; then
+            echo "::warning::$required is not supported by this machine: built but not tested"
+            exit 0
+          fi
+          ctest --test-dir build -C Release --output-on-failure
+
+  generated-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: src/neon must match scripts/sse_to_neon.py
+        run: |
+          python3 scripts/sse_to_neon.py
+          git diff --exit-code

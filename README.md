@@ -1,5 +1,6 @@
 The SIMDComp library
 ====================
+[![CI](https://github.com/fast-pack/simdcomp/actions/workflows/ci.yml/badge.svg)](https://github.com/fast-pack/simdcomp/actions/workflows/ci.yml)
 [![Build Status](https://img.shields.io/appveyor/ci/lemire/simdcomp.svg)](https://ci.appveyor.com/project/lemire/simdcomp)
 
 

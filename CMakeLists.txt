@@ -70,6 +70,12 @@ if(SIMDCOMP_NATIVE)
   endif()
 endif()
 
+# Visual Studio never defines __SSE4_1__, though its intrinsics are always
+# available on x86. Without it, the search and select functions are missing.
+if(MSVC AND CMAKE_C_COMPILER_ARCHITECTURE_ID MATCHES "^(X86|x64)$")
+  target_compile_definitions(simdcomp PUBLIC __SSE4_1__=1)
+endif()
+
 # Warnings, mirroring the previous Makefile, on GCC/Clang only.
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(simdcomp PRIVATE -Wall -Wextra -Wshadow)

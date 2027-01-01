@@ -14345,14 +14345,11 @@ void simdfastset(__m128i *in128, uint32_t b, uint32_t value, size_t index) {
   const int bitsinlane = (index / 4) * b; /* how many bits in lane */
   const int firstwordinlane = bitsinlane / 32;
   const int secondwordinlane = (bitsinlane + b - 1) / 32;
-  const uint32_t mask = (1U << b) - 1;
+  const uint32_t mask = (b < 32) ? (1U << b) - 1 : 0xFFFFFFFF;
   if (b == 0)
     return;
   /* we zero */
-  if (b == 32)
-    in[4 * firstwordinlane + lane] = 0;
-  else
-    in[4 * firstwordinlane + lane] &= ~(mask << (bitsinlane % 32));
+  in[4 * firstwordinlane + lane] &= ~(mask << (bitsinlane % 32));
 
   /* we write */
   in[4 * firstwordinlane + lane] |= (value << (bitsinlane % 32));
