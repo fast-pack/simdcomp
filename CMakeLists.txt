@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 
 project(simdcomp
-  VERSION 0.0.3
+  VERSION 0.2.0
   DESCRIPTION "SIMD integer compression (bit packing) for x86 SSE/AVX and native ARM64 NEON"
   LANGUAGES C)
 

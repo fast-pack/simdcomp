@@ -1,4 +1,9 @@
-Upcoming
+Version 0.2.0 (1 January 2027)
+  - added 64-bit ARM support with native NEON kernels (same compressed format
+    as x86)
+  - CMake build, replacing the makefiles
+  - fixed a -Wundef warning
+Version 0.1.1 (26 September 2018) and earlier
   - added missing include
   - improved portability (MSVC)
   - implemented C89 compatibility
