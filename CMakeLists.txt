@@ -38,7 +38,10 @@ set(SIMDCOMP_SOURCES
   src/simdpackedselect.c
   src/simdfor.c
   src/avxbitpacking.c
-  src/avx512bitpacking.c)
+  src/avx512bitpacking.c
+  src/simdcomp64.c
+  src/avxbitpacking64.c
+  src/avx512bitpacking64.c)
 
 add_library(simdcomp ${SIMDCOMP_SOURCES})
 add_library(simdcomp::simdcomp ALIAS simdcomp)
@@ -57,8 +60,9 @@ set_target_properties(simdcomp PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
 # -march=native (when requested and supported by the compiler).
+# Do not set SIMDCOMP_HAS_MARCH_NATIVE beforehand: the check is skipped when the
+# variable is already defined.
 include(CheckCCompilerFlag)
-set(SIMDCOMP_HAS_MARCH_NATIVE FALSE)
 if(SIMDCOMP_NATIVE)
   check_c_compiler_flag("-march=native" SIMDCOMP_HAS_MARCH_NATIVE)
   if(SIMDCOMP_HAS_MARCH_NATIVE)
@@ -93,6 +97,11 @@ if(SIMDCOMP_BUILD_TESTS)
   target_link_libraries(unit_chars PRIVATE simdcomp)
   simdcomp_apply_native(unit_chars)
   add_test(NAME unit_chars COMMAND unit_chars)
+
+  add_executable(unit64 tests/unit64.c)
+  target_link_libraries(unit64 PRIVATE simdcomp)
+  simdcomp_apply_native(unit64)
+  add_test(NAME unit64 COMMAND unit64)
 endif()
 
 # ---------------------------------------------------------------------------

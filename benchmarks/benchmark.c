@@ -31,6 +31,10 @@ typedef clock_t time_snap_t;
 #endif
 
 
+/* search and select require SSE4.1 on x86 */
+#if defined(__SSE4_1__) || defined(__aarch64__) || defined(_M_ARM64)
+#define HAS_SEARCH
+
 void benchmarkSelect() {
     uint32_t buffer[128];
     uint32_t backbuffer[128];
@@ -179,7 +183,10 @@ void benchmarkSearch() {
 
             int pos;
             uint32_t pseudorandomkey  =  buffer[i%128];
-            __m128i vecinitial = _mm_set1_epi32(initial);
+            uint32_t initials[4];
+            __m128i vecinitial;
+            initials[0] = initials[1] = initials[2] = initials[3] = initial;
+            memcpy(&vecinitial, initials, sizeof(vecinitial));
             pos = simdsearchd1(&vecinitial, (__m128i *)out, b,
                                pseudorandomkey, &result);
             if((result < pseudorandomkey) || (buffer[pos] != result)) {
@@ -224,12 +231,17 @@ void benchmarkSearch() {
     }
 }
 
+#endif /* HAS_SEARCH */
 
 int main() {
 #ifdef _MSC_VER
     QueryPerformanceFrequency((LARGE_INTEGER *)&freq);
 #endif
+#ifdef HAS_SEARCH
     benchmarkSearch();
     benchmarkSelect();
+#else
+    printf("SSE4.1 is required.\n");
+#endif
     return 0;
 }

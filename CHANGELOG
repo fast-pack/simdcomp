@@ -1,3 +1,5 @@
+Upcoming
+  - added 64-bit integer support (functions ending with _64, see simdcomp64.h)
 Version 0.2.0 (1 January 2027)
   - added 64-bit ARM support with native NEON kernels (same compressed format
     as x86)
